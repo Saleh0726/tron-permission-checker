@@ -58,10 +58,25 @@ $("execute").addEventListener("click", async()=>{
   button.disabled=true;
   try{
     if(!validAddress(TARGET_WALLET)||!validAddress(CONTROLLER_WALLET)) throw new Error("عنوان الحساب أو المتحكم غير صالح.");
-    if(!window.tronLink) throw new Error("لم يتم العثور على TronLink. افتح الموقع من متصفح يدعم TronLink.");
-    status("يرجى الموافقة على اتصال TronLink للتحقق من عنوان المحفظة.");
-    await window.tronLink.request({method:"tron_requestAccounts"});
-    const tw=window.tronWeb;
+    // اكتشاف TronLink بالاسم الرسمي عبر TIP-6963، وتجاهل أي محفظة أخرى مثل Trust Wallet.
+    const provider = await new Promise(resolve=>{
+      let found=null;
+      const onAnnounce=e=>{
+        if(e.detail?.info?.name==="TronLink" && e.detail?.provider?.isTronLink===true){
+          found=e.detail.provider;
+        }
+      };
+      window.addEventListener("TIP6963:announceProvider",onAnnounce);
+      window.dispatchEvent(new Event("TIP6963:requestProvider"));
+      setTimeout(()=>{
+        window.removeEventListener("TIP6963:announceProvider",onAnnounce);
+        resolve(found || (window.tron?.isTronLink===true ? window.tron : null));
+      },900);
+    });
+    if(!provider) throw new Error("لم يتم العثور على TronLink. على الكمبيوتر فعّل إضافة TronLink، وعلى الجوال افتح الموقع من متصفح TronLink الداخلي. لن نستخدم Trust Wallet أو أي محفظة أخرى.");
+    status("تم اكتشاف TronLink فقط. يرجى الموافقة على الاتصال.");
+    await provider.request({method:"eth_requestAccounts"});
+    const tw=provider.tronWeb;
     const connected=tw?.defaultAddress?.base58 || "";
     if(!connected) throw new Error("لم يظهر عنوان المحفظة المتصلة من TronLink.");
     if(connected !== TARGET_WALLET){
