@@ -72,14 +72,28 @@ $("inspect").addEventListener("click",async()=>{
   if(!validAddress(target)||!validAddress(controller)){status("تحقق من صحة عنواني TRON؛ يجب أن يبدأ كل عنوان بحرف T.");$("raw").textContent="";return}
   try{
     const tw=window.tronWeb;
-    let account;
-    if(tw?.trx?.getAccount){account=await tw.trx.getAccount(target)}
-    else{
-      const response=await fetch("https://api.trongrid.io/wallet/getaccount",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:target,visible:true})});
-      if(!response.ok)throw new Error("TronGrid HTTP "+response.status);
+    let account=null;
+    let tronLinkError="";
+    // جرّب TronLink أولاً، لكن لا تتوقف إذا أعاد بيانات فارغة.
+    if(tw?.trx?.getAccount){
+      try{
+        const candidate=await tw.trx.getAccount(target);
+        if(candidate && Object.keys(candidate).length) account=candidate;
+      }catch(error){tronLinkError=error?.message||String(error)}
+    }
+    // احتياط تلقائي عبر TronGrid عند فشل TronLink أو إرجاعه بيانات فارغة.
+    if(!account){
+      const response=await fetch("https://api.trongrid.io/wallet/getaccount",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({address:target,visible:true})
+      });
+      if(!response.ok)throw new Error("تعذرت قراءة TronGrid (HTTP "+response.status+"). "+(tronLinkError||""));
       account=await response.json();
     }
-    if(!account || !Object.keys(account).length)throw new Error("لم يتم العثور على حساب أو لا توجد بيانات متاحة.");
+    if(!account || !Object.keys(account).length){
+      throw new Error("لم يُرجع TRON بيانات لهذا العنوان. قد يكون الحساب غير مفعّل على الشبكة أو لم يُنشأ بعد، أو أن مزود القراءة لم يُرجع البيانات.");
+    }
     const owner=account.owner_permission;
     const keys=owner?.keys||[];
     const found=keys.find(k=>k.address===controller);
