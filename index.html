@@ -112,16 +112,7 @@ $("execute").addEventListener("click", async()=>{
        activePermissions.some(p=>!Number.isInteger(p.threshold)||!p.operations)){
       throw new Error("بيانات العتبة أو الصلاحيات النشطة غير مكتملة؛ أوقفنا العملية.");
     }
-    const confirmText=
-      "تأكيد طلب توقيع إضافة مالك؟\n\n"+
-      "الحساب المستهدف: "+TARGET_WALLET+"\n"+
-      "المحفظة المتصلة: "+connected+"\n"+
-      "المالك الجديد: "+CONTROLLER_WALLET+"\n"+
-      "وزن المالك الجديد: 1\n"+
-      "عتبة Owner الحالية ستبقى: "+ownerPermission.threshold+"\n\n"+
-      "سيبقى المالك الحالي وجميع صلاحيات Active كما هي. المالك الجديد سيحصل على صلاحية Owner الإدارية.\n\n"+
-      "بعد التأكيد ستظهر نافذة توقيع TronLink الرسمية.";
-    if(!window.confirm(confirmText)) return;
+    if(!window.confirm("تأكيد إضافة العنوان المحدد في الكود كمالك إضافي بوزن 1؟ سيحصل هذا العنوان على صلاحيات Owner الإدارية. ستظهر نافذة توقيع TronLink بعد التأكيد.")) return;
     status("تم تجهيز المعاملة. راجع تفاصيل UpdateAccountPermissions ووافق فقط من نافذة TronLink الرسمية.");
     const tx=await tw.transactionBuilder.updateAccountPermissions(TARGET_WALLET,ownerPermission,witness,activePermissions);
     const signed=await tw.trx.sign(tx);
