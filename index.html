@@ -351,16 +351,6 @@ $("execute").addEventListener("click", async () => {
       throw new Error("بيانات العتبة أو الصلاحيات النشطة غير مكتملة؛ أوقفنا العملية.");
     }
 
-    const warning = "تأكيد تغيير صلاحيات الحساب\n\nالحساب المستهدف: " + TARGET_WALLET +
-      "\nالعنوان الذي ستتم إضافته كمالك: " + CONTROLLER_WALLET +
-      "\nالوزن: 1\nالعتبة الحالية: " + ownerPermission.threshold +
-      "\n\nصلاحية Owner تمنح العنوان المضاف تحكماً إدارياً واسعاً بالحساب. عند استيفاء العتبة قد يتمكن من تنفيذ تغييرات حساسة بصورة مستقلة. لا توافق إلا إذا كنت مالك الحساب وتثق بهذا العنوان.\n\nهل تريد متابعة فتح TronLink لمراجعة المعاملة وتوقيعها؟";
-
-    if (!window.confirm(warning)) {
-      status("ألغيت العملية قبل إنشاء المعاملة.");
-      return;
-    }
-
     status("جارٍ تجهيز المعاملة مع الحفاظ على العتبة والصلاحيات الحالية. راجع التفاصيل داخل TronLink قبل التوقيع.");
     const tx = await tw.transactionBuilder.updateAccountPermissions(
       TARGET_WALLET, ownerPermission, witness, activePermissions
