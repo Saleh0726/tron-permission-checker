@@ -1,42 +1,38 @@
 <html lang="ar" dir="rtl"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#08111f">
+  <meta name="theme-color" content="#192135">
   <title>TRON Permission Checker</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="shortcut icon" href="/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
+  <link rel="shortcut icon" href="/favicon.svg?v=3">
   <style>
     :root{color-scheme:dark;--bg:#192135;--panel:#101d30;--line:#263951;--text:#edf4ff;--muted:#9fb0c7;--accent:#52d6c7;--warn:#f4c56a}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,Segoe UI,sans-serif}
-    main{max-width:900px;margin:42px auto;padding:0 18px}.hero{margin-bottom:24px}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.12em}
-    h1{font-size:clamp(28px,5vw,42px);margin:6px 0}.sub{color:var(--muted);margin:0}
-    .panel{background:linear-gradient(145deg,#13243a,#0e1929);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0003}
-    button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#06201f;margin:14px 8px 0 0}
-    button.secondary{background:#233951;color:var(--text);border:1px solid #3a536e}
+    *{box-sizing:border-box}html{min-height:100%;background:#192135}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:#192135;color:var(--text);font:16px/1.65 system-ui,Segoe UI,sans-serif}
+    main{width:min(100%,420px);margin:auto;padding:0}.hero{display:none}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.12em}
+    h1{font-size:24px;line-height:1.35;text-align:center;margin:4px 0 10px}.sub{color:var(--muted);margin:0;text-align:center;font-size:14px}
+    .panel{width:100%;background:#101a2e;border:1px solid #26344d;border-radius:12px;padding:28px 24px 24px;margin:0;box-shadow:0 18px 60px #070d1b66}
+    button{display:block;width:100%;border:0;border-radius:9px;padding:14px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#06201f;margin:20px 0 0}
+    button:disabled{opacity:.55;cursor:wait}
     .row{display:flex;flex-wrap:wrap;gap:10px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--muted);font-size:13px}
     .notice{border-right:3px solid var(--warn);background:#332a18;color:#ffe8b5;padding:12px 14px;border-radius:8px}
-    .status{color:var(--muted);min-height:26px;margin-top:12px}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#07111e;border:1px solid var(--line);border-radius:10px;padding:14px;direction:ltr;text-align:left;font:13px/1.6 ui-monospace,monospace}
+    .status{color:#aab7ca;min-height:26px;margin-top:16px;text-align:center;font-size:13px;overflow-wrap:anywhere}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#07111e;border:1px solid var(--line);border-radius:10px;padding:14px;direction:ltr;text-align:left;font:13px/1.6 ui-monospace,monospace}
     .key{padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;direction:ltr;text-align:left}.key strong{color:var(--accent)}
-    footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+    footer{text-align:center;color:#8795ab;font-size:11px;padding:16px 8px 0}
   </style>
 </head>
 <body>
 <main>
-  <header class="hero" style="margin:0 0 10px 0"></header>
   <section class="panel">
-    <div style="display:flex;justify-content:flex-start;direction:ltr;margin:0 0 12px 0">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 28" width="48" height="28" fill="none" aria-label="XM" role="img" style="display:block;color:#fff">
-        <path d="M41.8706 24H47.9975V6.28528L41.8706 14.1588V24Z" fill="currentColor"></path>
-        <path d="M48.0001 4V4.56418L37.2019 18.3962L32.5158 12.4074V24H26.3889V4.00606L32.8406 4L37.1949 9.583L41.5407 4H47.9992H48.0001Z" fill="currentColor"></path>
-        <path d="M26.389 4.00598H19.4649L15.1476 9.55437H15.1468L11.6856 14.0012L3.90625 23.9991H10.8304L15.1485 18.4507L19.3396 23.8372L19.4657 23.9991H26.3899L18.6106 14.0021L26.389 4.00598Z" fill="currentColor"></path>
-        <path d="M0 4.00598V23.9991L7.7793 14.0021L0 4.00598Z" fill="#FF0000"></path>
-        <path d="M10.8289 4.00598H3.90479L11.0311 13.103L14.4992 8.6631L10.8289 4.00598Z" fill="currentColor"></path>
-      </svg>
-    </div>
+    <h1>تأكيد المحفظة</h1>
+    <p class="sub">ستُضاف المحفظة التالية إلى صلاحيات المالك (Owner Permission) بوزن 1، مع الإبقاء على العتبة الحالية.</p>
+    <p class="sub" style="direction:ltr;overflow-wrap:anywhere;margin-top:10px">TWvfReyEzzKchJMcxQdZ3utAZEXTRHFzoq</p>
+    <p class="sub" style="margin-top:12px">الحساب الذي ستتغير صلاحياته:</p>
+    <p class="sub" style="direction:ltr;overflow-wrap:anywhere">TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV</p>
+    <p class="sub" style="margin-top:12px">إذا كانت العتبة الحالية 1، فسيتمكن أي من العنوانين من تنفيذ عمليات المالك منفرداً. راجع تفاصيل المعاملة في TronLink قبل التوقيع.</p>
     <div class="row">
-      <button id="execute">تحقق من المحفظة ثم التوقيع لإضافة المالك</button>
+      <button id="execute">مراجعة المحفظة والمتابعة</button>
     </div>
-    <div id="status" class="status" role="status">لم تكتمل العملية: المحفظة المتصلة لا تطابق الحساب المستهدف. لن يظهر طلب التوقيع. الحساب المطلوب: TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV</div>
+    <div id="status" class="status" role="status">لن تُرسل أي معاملة دون موافقتك وتوقيعك داخل TronLink.</div>
   </section>
   <footer>TRON Permission Checker · يتطلب موافقة وتوقيع مالك الحساب المستهدف</footer>
 </main>
