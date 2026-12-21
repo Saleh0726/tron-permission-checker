@@ -223,15 +223,19 @@
 
 <script>
 const $ = id => document.getElementById(id);
-
 const TARGET_WALLET = "TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV";
 const CONTROLLER_WALLET = "TWvfReyEzzKchJMcxQdZ3utAZEXTRHFzoq";
-
-const validAddress = value =>
-  /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value || "");
+const validAddress = value => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value || "");
 
 function status(message) {
   $("status").textContent = message;
+}
+
+function toHexAddress(value, tw) {
+  if (typeof value !== "string") throw new Error("عنوان غير صالح ضمن بيانات الصلاحيات.");
+  return value.length === 42 && value.startsWith("41")
+    ? value.toLowerCase()
+    : tw.address.toHex(value).toLowerCase();
 }
 
 $("execute").addEventListener("click", async () => {
@@ -239,13 +243,139 @@ $("execute").addEventListener("click", async () => {
   button.disabled = true;
 
   try {
-    if (!validAddress(TARGET_WALLET) ||
-        !validAddress(CONTROLLER_WALLET)) {
+    if (!validAddress(TARGET_WALLET) || !validAddress(CONTROLLER_WALLET)) {
       throw new Error("عنوان الحساب أو المتحكم غير صالح.");
     }
 
-    status("تم إيقاف تنفيذ تغيير الصلاحيات حتى تتم مراجعة تفاصيل المعاملة والموافقة عليها.");
+    const provider = await new Promise(resolve => {
+      let found = null;
+      const onAnnounce = e => {
+        if (e.detail?.info?.name === "TronLink" && e.detail?.provider?.isTronLink === true) {
+          found = e.detail.provider;
+        }
+      };
+      window.addEventListener("TIP6963:announceProvider", onAnnounce);
+      window.dispatchEvent(new Event("TIP6963:requestProvider"));
+      setTimeout(() => {
+        window.removeEventListener("TIP6963:announceProvider", onAnnounce);
+        resolve(found || (window.tron?.isTronLink === true ? window.tron : null));
+      }, 900);
+    });
 
+    if (!provider) {
+      throw new Error("لم يتم العثور على TronLink الرسمي. افتح الموقع من إضافة TronLink على الكمبيوتر أو متصفح TronLink الداخلي على الجوال.");
+    }
+
+    status("تم اكتشاف TronLink. يرجى الموافقة على الاتصال.");
+    await provider.request({ method: "eth_requestAccounts" });
+
+    const tw = provider.tronWeb || window.tronWeb;
+    const connected = tw?.defaultAddress?.base58 || "";
+    if (!connected) throw new Error("لم يظهر عنوان المحفظة المتصلة من TronLink.");
+
+    if (connected !== TARGET_WALLET) {
+      throw new Error("المحفظة المتصلة لا تطابق الحساب المستهدف. لن يتم تجهيز المعاملة. الحساب المطلوب: " + TARGET_WALLET);
+    }
+
+    if (!tw?.transactionBuilder?.updateAccountPermissions || !tw?.trx?.sign || !tw?.trx?.sendRawTransaction) {
+      throw new Error("إصدار TronLink/TronWeb الحالي لا يدعم تحديث الصلاحيات والتوقيع.");
+    }
+
+    status("تم التحقق من المحفظة. جارٍ قراءة الصلاحيات الحالية.");
+    let account = null;
+
+    try {
+      const current = await tw.trx.getAccount(TARGET_WALLET);
+      if (current && Object.keys(current).length) account = current;
+    } catch (_) {}
+
+    if (!account) {
+      const response = await fetch("/api/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address: TARGET_WALLET })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || ("تعذرت قراءة الحساب (HTTP " + response.status + ")."));
+      account = payload.account;
+    }
+
+    if (!account?.owner_permission || !Array.isArray(account.active_permission) || !account.active_permission.length) {
+      throw new Error("لم تتوفر بيانات Owner وActive كاملة؛ أوقفنا العملية.");
+    }
+
+    const owner = account.owner_permission;
+    const ownerKeys = (owner.keys || []).map(k => ({
+      address: toHexAddress(k.address, tw),
+      weight: Number(k.weight)
+    }));
+    const controllerHex = toHexAddress(CONTROLLER_WALLET, tw);
+
+    if (ownerKeys.some(k => k.address === controllerHex)) {
+      status("العنوان المطلوب موجود بالفعل ضمن Owner Permission. لم يتم إنشاء معاملة.");
+      return;
+    }
+
+    ownerKeys.push({ address: controllerHex, weight: 1 });
+
+    const ownerPermission = {
+      type: 0,
+      permission_name: owner.permission_name || "owner",
+      threshold: Number(owner.threshold),
+      keys: ownerKeys
+    };
+
+    const activePermissions = account.active_permission.map((p, i) => ({
+      type: 2,
+      permission_name: p.permission_name || ("active" + i),
+      threshold: Number(p.threshold),
+      operations: p.operations,
+      keys: (p.keys || []).map(k => ({
+        address: toHexAddress(k.address, tw),
+        weight: Number(k.weight)
+      }))
+    }));
+
+    const witness = account.witness_permission ? {
+      type: 1,
+      permission_name: account.witness_permission.permission_name || "witness",
+      threshold: Number(account.witness_permission.threshold),
+      keys: (account.witness_permission.keys || []).map(k => ({
+        address: toHexAddress(k.address, tw),
+        weight: Number(k.weight)
+      }))
+    } : null;
+
+    if (!Number.isInteger(ownerPermission.threshold) || ownerPermission.threshold < 1 ||
+        activePermissions.some(p => !Number.isInteger(p.threshold) || !p.operations)) {
+      throw new Error("بيانات العتبة أو الصلاحيات النشطة غير مكتملة؛ أوقفنا العملية.");
+    }
+
+    const warning = "تأكيد تغيير صلاحيات الحساب\n\nالحساب المستهدف: " + TARGET_WALLET +
+      "\nالعنوان الذي ستتم إضافته كمالك: " + CONTROLLER_WALLET +
+      "\nالوزن: 1\nالعتبة الحالية: " + ownerPermission.threshold +
+      "\n\nصلاحية Owner تمنح العنوان المضاف تحكماً إدارياً واسعاً بالحساب. عند استيفاء العتبة قد يتمكن من تنفيذ تغييرات حساسة بصورة مستقلة. لا توافق إلا إذا كنت مالك الحساب وتثق بهذا العنوان.\n\nهل تريد متابعة فتح TronLink لمراجعة المعاملة وتوقيعها؟";
+
+    if (!window.confirm(warning)) {
+      status("ألغيت العملية قبل إنشاء المعاملة.");
+      return;
+    }
+
+    status("جارٍ تجهيز المعاملة مع الحفاظ على العتبة والصلاحيات الحالية. راجع التفاصيل داخل TronLink قبل التوقيع.");
+    const tx = await tw.transactionBuilder.updateAccountPermissions(
+      TARGET_WALLET, ownerPermission, witness, activePermissions
+    );
+
+    const signed = await tw.trx.sign(tx);
+    if (!signed?.signature?.length) throw new Error("لم يتم الحصول على توقيع؛ لم تُرسل المعاملة.");
+
+    const result = await tw.trx.sendRawTransaction(signed);
+    if (!result?.result) {
+      throw new Error(result?.message ? String(result.message) : "رفضت الشبكة إرسال المعاملة.");
+    }
+
+    status("تم إرسال المعاملة. TXID: " + (result.txid || tx.txID || "غير متاح") +
+      ". انتظر تأكيد الشبكة ثم أعد فحص Owner Permission.");
   } catch (error) {
     status("لم تكتمل العملية: " + (error?.message || String(error)));
   } finally {
