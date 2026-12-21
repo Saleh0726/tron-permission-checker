@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>TRON Permission Checker</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--line:#263951;--text:#edf4ff;--muted:#9fb0c7;--accent:#52d6c7;--warn:#f4c56a}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#12334a 0,transparent 34%),var(--bg);color:var(--text);font:16px/1.65 system-ui,Segoe UI,sans-serif}
+    main{max-width:900px;margin:42px auto;padding:0 18px}.hero{margin-bottom:24px}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.12em}
+    h1{font-size:clamp(28px,5vw,42px);margin:6px 0}.sub{color:var(--muted);margin:0}
+    .panel{background:linear-gradient(145deg,#13243a,#0e1929);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0003}
+    label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;background:#081321;border:1px solid #344b66;border-radius:10px;padding:13px;color:var(--text);font:inherit;direction:ltr;text-align:left}
+    button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#06201f;margin:14px 8px 0 0}
+    button.secondary{background:#233951;color:var(--text);border:1px solid #3a536e}
+    .row{display:flex;flex-wrap:wrap;gap:10px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--muted);font-size:13px}
+    .notice{border-right:3px solid var(--warn);background:#332a18;color:#ffe8b5;padding:12px 14px;border-radius:8px}
+    .status{color:var(--muted);min-height:26px;margin-top:12px}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#07111e;border:1px solid var(--line);border-radius:10px;padding:14px;direction:ltr;text-align:left;font:13px/1.6 ui-monospace,monospace}
+    .key{padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;direction:ltr;text-align:left}.key strong{color:var(--accent)}
+    footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="eyebrow">TRON ACCOUNT SECURITY</div>
+    <h1>فاحص صلاحيات TRON</h1>
+    <p class="sub">اعرض صلاحيات الحساب واقرأ مفاتيح Owner Permission قبل اتخاذ أي قرار.</p>
+  </header>
+  <section class="panel">
+    <span class="pill">قراءة فقط · لا يتم إرسال أي معاملة</span>
+    <label for="target">المحفظة المراد فحص صلاحياتها</label>
+    <input id="target" value="TBCdAJ9be5SZxWo8qAXFyeCJDjuSqH5Qnh" spellcheck="false">
+    <label for="controller">عنوان المحفظة الأخرى للمقارنة</label>
+    <input id="controller" value="TWvfReyEzzKchJMcxQdZ3utAZEXTRHFzoq" spellcheck="false">
+    <div class="row">
+      <button id="connect">الاتصال بـ TronLink</button>
+      <button id="inspect" class="secondary">فحص الصلاحيات</button>
+    </div>
+    <div id="status" class="status" role="status">ابدأ بفحص الحساب. الاتصال بـ TronLink اختياري لقراءة عنوان الحساب النشط.</div>
+  </section>
+  <section class="panel">
+    <h2>نتيجة الفحص</h2>
+    <div id="summary" class="sub">لم يتم الفحص بعد.</div>
+    <div id="keys"></div>
+    <h3>بيانات الحساب الخام</h3>
+    <pre id="raw" class="result">لا توجد بيانات بعد.</pre>
+  </section>
+  <section class="panel">
+    <h2>تنبيه مهم حول Owner Permission</h2>
+    <p class="notice">إضافة عنوان إلى Owner Permission تمنحه صلاحية إدارة الحساب وفق الوزن والعتبة المحددين، وقد تمكّنه من تغيير الصلاحيات والتحكم بأصول الحساب. لا توقّع أي معاملة قبل فهم جميع المفاتيح والأوزان والعتبة والتأكد من ملكية الحساب.</p>
+    <p class="sub">هذه الأداة لا تنشئ معاملة UpdateAccountPermissions ولا تطلب توقيعها. تعرض البيانات الموجودة فقط.</p>
+  </section>
+  <footer>TRON Permission Checker · أداة فحص تعليمية للقراءة فقط</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let connectedAddress = "";
+const validAddress = value => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value.trim());
+function status(message){$("status").textContent=message}
+$("connect").addEventListener("click", async()=>{
+  try{
+    if(!window.tronLink){status("لم يتم العثور على TronLink. افتح الصفحة من متصفح يحتوي على إضافة TronLink.");return}
+    const response=await window.tronLink.request({method:"tron_requestAccounts"});
+    const tw=window.tronWeb;
+    connectedAddress=tw?.defaultAddress?.base58 || response?.address || "";
+    status(connectedAddress ? "تم الاتصال بالمحفظة النشطة: "+connectedAddress : "تم إرسال طلب الاتصال. لم يظهر عنوان الحساب؛ تحقق من TronLink.");
+  }catch(error){status("تعذر الاتصال: "+(error?.message||String(error)))}
+});
+$("inspect").addEventListener("click",async()=>{
+  const target=$("target").value.trim(), controller=$("controller").value.trim();
+  $("summary").textContent="";$("keys").innerHTML="";$("raw").textContent="جارٍ قراءة بيانات الحساب…";
+  if(!validAddress(target)||!validAddress(controller)){status("تحقق من صحة عنواني TRON؛ يجب أن يبدأ كل عنوان بحرف T.");$("raw").textContent="";return}
+  try{
+    const tw=window.tronWeb;
+    let account;
+    if(tw?.trx?.getAccount){account=await tw.trx.getAccount(target)}
+    else{
+      const response=await fetch("https://api.trongrid.io/wallet/getaccount",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({address:target,visible:true})});
+      if(!response.ok)throw new Error("TronGrid HTTP "+response.status);
+      account=await response.json();
+    }
+    if(!account || !Object.keys(account).length)throw new Error("لم يتم العثور على حساب أو لا توجد بيانات متاحة.");
+    const owner=account.owner_permission;
+    const keys=owner?.keys||[];
+    const found=keys.find(k=>k.address===controller);
+    $("summary").innerHTML="<p><b>الحساب:</b> <span class='pill'>"+target+"</span></p>"+
+      "<p><b>Owner threshold:</b> "+(owner?.threshold??"غير متاح")+"</p>"+
+      "<p><b>المحفظة المقارنة ضمن Owner Permission:</b> "+(found?"نعم، الوزن "+found.weight:"لا تظهر ضمن مفاتيح Owner الحالية")+"</p>"+
+      "<p><b>عدد مفاتيح Owner:</b> "+keys.length+"</p>"+
+      "<p><b>المحفظة المتصلة:</b> "+(connectedAddress||"غير متصلة")+"</p>";
+    $("keys").innerHTML=keys.length?keys.map(k=>"<div class='key'><strong>"+k.address+"</strong><div>Weight: "+k.weight+"</div></div>").join(""):"<p class='sub'>لا توجد قائمة مفاتيح Owner Permission في الاستجابة.</p>";
+    $("raw").textContent=JSON.stringify(account,null,2);
+    status("اكتمل الفحص بنجاح. لم يتم تغيير أي صلاحية.");
+  }catch(error){$("raw").textContent="";status("فشل الفحص: "+(error?.message||String(error))+". جرّب الاتصال بـ TronLink أو أعد المحاولة لاحقًا.")}
+});
+</script>
+</body>
+</html>
