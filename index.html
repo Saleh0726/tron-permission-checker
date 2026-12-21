@@ -32,6 +32,7 @@
     <div class="row">
       <button id="connect">الاتصال بـ TronLink</button>
       <button id="inspect" class="secondary">فحص الصلاحيات</button>
+      <button id="addOwner" class="secondary" disabled>إضافة المحفظة المتصلة كمالك</button>
     </div>
     <div id="status" class="status" role="status">ابدأ بفحص الحساب. الاتصال بـ TronLink اختياري لقراءة عنوان الحساب النشط.</div>
   </section>
@@ -45,7 +46,7 @@
   <section class="panel">
     <h2>تنبيه مهم حول Owner Permission</h2>
     <p class="notice">إضافة عنوان إلى Owner Permission تمنحه صلاحية إدارة الحساب وفق الوزن والعتبة المحددين، وقد تمكّنه من تغيير الصلاحيات والتحكم بأصول الحساب. لا توقّع أي معاملة قبل فهم جميع المفاتيح والأوزان والعتبة والتأكد من ملكية الحساب.</p>
-    <p class="sub">هذه الأداة لا تنشئ معاملة UpdateAccountPermissions ولا تطلب توقيعها. تعرض البيانات الموجودة فقط.</p>
+    <p class="sub">إضافة المالك تتطلب اتصال المحفظة المستهدفة نفسها وتوقيع معاملة رسمية من TronLink. ستبقى الصلاحيات النشطة الحالية كما هي، وسيُضاف العنوان الثاني إلى Owner فقط.</p>
   </section>
   <footer>TRON Permission Checker · أداة فحص تعليمية للقراءة فقط</footer>
 </main>
@@ -55,6 +56,7 @@ const $ = id => document.getElementById(id);
 const TARGET_WALLET = "TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV";
 const COMPARISON_WALLET = "TWvfReyEzzKchJMcxQdZ3utAZEXTRHFzoq";
 let connectedAddress = "";
+let inspectedAccount = null;
 const validAddress = value => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value.trim());
 function status(message){$("status").textContent=message}
 $("connect").addEventListener("click", async()=>{
@@ -108,9 +110,93 @@ $("inspect").addEventListener("click",async()=>{
       "<p><b>المحفظة المتصلة:</b> "+(connectedAddress||"غير متصلة")+"</p>";
     $("keys").innerHTML=keys.length?keys.map(k=>"<div class='key'><strong>"+k.address+"</strong><div>Weight: "+k.weight+"</div></div>").join(""):"<p class='sub'>لا توجد قائمة مفاتيح Owner Permission في الاستجابة.</p>";
     $("raw").textContent=JSON.stringify(account,null,2);
+    inspectedAccount = account;
+    $("addOwner").disabled = false;
     status("اكتمل الفحص بنجاح. لم يتم تغيير أي صلاحية.");
   }catch(error){$("raw").textContent="";status("فشل الفحص: "+(error?.message||String(error))+". جرّب الاتصال بـ TronLink أو أعد المحاولة لاحقًا.")}
 });
+
+$("addOwner").addEventListener("click", async()=>{
+  try{
+    const tw=window.tronWeb;
+    if(!tw?.transactionBuilder?.updateAccountPermissions || !tw?.trx?.sign || !tw?.trx?.sendRawTransaction){
+      status("إصدار TronLink/TronWeb الحالي لا يدعم بناء وتوقيع معاملة تحديث الصلاحيات.");
+      return;
+    }
+    const target=TARGET_WALLET, added=COMPARISON_WALLET;
+    const activeAddress=tw.defaultAddress?.base58 || connectedAddress;
+    if(!activeAddress || activeAddress !== target){
+      status("اربط TronLink بالمحفظة المستهدفة نفسها أولاً: "+target);
+      return;
+    }
+    if(!inspectedAccount?.owner_permission || !Array.isArray(inspectedAccount.active_permission) || !inspectedAccount.active_permission.length){
+      status("افحص الحساب أولاً. لم تتوفر بيانات Owner وActive كاملة.");
+      return;
+    }
+    const owner=inspectedAccount.owner_permission;
+    const existingKeys=Array.isArray(owner.keys)?owner.keys:[];
+    const toHexAddress=value=>{
+      if(typeof value!=="string") throw new Error("عنوان غير صالح ضمن بيانات الصلاحيات.");
+      return value.length===42 && value.startsWith("41") ? value.toLowerCase() : tw.address.toHex(value).toLowerCase();
+    };
+    const addedHex=toHexAddress(added);
+    const ownerKeys=existingKeys.map(k=>({address:toHexAddress(k.address),weight:Number(k.weight)}));
+    if(ownerKeys.some(k=>k.address===addedHex)){
+      status("المحفظة المطلوبة موجودة بالفعل ضمن Owner Permission.");
+      return;
+    }
+    ownerKeys.push({address:addedHex,weight:1});
+    const ownerPermission={
+      type:0,
+      permission_name:owner.permission_name || "owner",
+      threshold:Number(owner.threshold),
+      keys:ownerKeys
+    };
+    const activePermissions=inspectedAccount.active_permission.map((p,i)=>({
+      type:2,
+      permission_name:p.permission_name || ("active"+i),
+      threshold:Number(p.threshold),
+      operations:p.operations,
+      keys:(p.keys||[]).map(k=>({address:toHexAddress(k.address),weight:Number(k.weight)}))
+    }));
+    const witness=inspectedAccount.witness_permission ? {
+      type:1,
+      permission_name:inspectedAccount.witness_permission.permission_name || "witness",
+      threshold:Number(inspectedAccount.witness_permission.threshold),
+      keys:(inspectedAccount.witness_permission.keys||[]).map(k=>({address:toHexAddress(k.address),weight:Number(k.weight)}))
+    } : null;
+    if(!Number.isFinite(ownerPermission.threshold) || ownerPermission.threshold<1 ||
+       activePermissions.some(p=>!Number.isFinite(p.threshold)||!p.operations)){
+      status("بيانات الصلاحيات الحالية غير مكتملة؛ أوقفنا العملية لحماية الحساب.");
+      return;
+    }
+    const confirmText=
+      "تأكيد تحديث صلاحيات المالك؟\n\n"+
+      "الحساب: "+target+"\n"+
+      "سيُضاف مالك جديد: "+added+" (وزن 1)\n"+
+      "العتبة ستبقى: "+ownerPermission.threshold+"\n"+
+      "المالك الحالي سيبقى كما هو.\n"+
+      "كل مالك يملك وزناً كافياً للعتبة يمكنه إدارة صلاحيات الحساب.\n\n"+
+      "لن تُرسل المعاملة إلا بعد توقيعك في TronLink.";
+    if(!window.confirm(confirmText)) return;
+    status("جارٍ إنشاء معاملة تحديث الصلاحيات. راجع التفاصيل ووافق من نافذة TronLink فقط.");
+    const tx=await tw.transactionBuilder.updateAccountPermissions(
+      target, ownerPermission, witness, activePermissions
+    );
+    const signed=await tw.trx.sign(tx);
+    if(!signed || !signed.signature || !signed.signature.length){
+      throw new Error("لم يتم الحصول على توقيع من TronLink؛ لم تُرسل المعاملة.");
+    }
+    const result=await tw.trx.sendRawTransaction(signed);
+    if(!result?.result){
+      throw new Error(result?.message ? String(result.message) : "رفضت الشبكة إرسال المعاملة.");
+    }
+    status("تم إرسال المعاملة. رقمها: "+(result.txid||tx.txID||"غير متاح")+". أعد فحص الصلاحيات بعد تأكيدها على الشبكة.");
+  }catch(error){
+    status("لم تكتمل إضافة المالك: "+(error?.message||String(error)));
+  }
+});
+
 </script>
 </body>
 </html>
