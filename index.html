@@ -250,7 +250,7 @@ $("execute").addEventListener("click", async () => {
     const provider = await new Promise(resolve => {
       let found = null;
       const onAnnounce = e => {
-        if (e.detail?.info?.name === "TronLink" && e.detail?.provider?.isTronLink === true) {
+        if (e.detail?.info?.name === "TronLink" && e.detail?.info?.rdns === "org.tronlink.www" && typeof e.detail?.provider?.request === "function") {
           found = e.detail.provider;
         }
       };
@@ -259,7 +259,7 @@ $("execute").addEventListener("click", async () => {
       setTimeout(() => {
         window.removeEventListener("TIP6963:announceProvider", onAnnounce);
         resolve(found || (window.tron?.isTronLink === true ? window.tron : null));
-      }, 900);
+      }, 1800);
     });
 
     if (!provider) {
