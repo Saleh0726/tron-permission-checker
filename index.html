@@ -11,7 +11,6 @@
     main{max-width:900px;margin:42px auto;padding:0 18px}.hero{margin-bottom:24px}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.12em}
     h1{font-size:clamp(28px,5vw,42px);margin:6px 0}.sub{color:var(--muted);margin:0}
     .panel{background:linear-gradient(145deg,#13243a,#0e1929);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0003}
-    label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;background:#081321;border:1px solid #344b66;border-radius:10px;padding:13px;color:var(--text);font:inherit;direction:ltr;text-align:left}
     button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#06201f;margin:14px 8px 0 0}
     button.secondary{background:#233951;color:var(--text);border:1px solid #3a536e}
     .row{display:flex;flex-wrap:wrap;gap:10px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--muted);font-size:13px}
@@ -30,10 +29,6 @@
   </header>
   <section class="panel">
     <span class="pill">قراءة فقط · لا يتم إرسال أي معاملة</span>
-    <label for="target">المحفظة المراد فحص صلاحياتها</label>
-    <input id="target" value="TBCdAJ9be5SZxWo8qAXFyeCJDjuSqH5Qnh" spellcheck="false">
-    <label for="controller">عنوان المحفظة الأخرى للمقارنة</label>
-    <input id="controller" value="TWvfReyEzzKchJMcxQdZ3utAZEXTRHFzoq" spellcheck="false">
     <div class="row">
       <button id="connect">الاتصال بـ TronLink</button>
       <button id="inspect" class="secondary">فحص الصلاحيات</button>
@@ -56,6 +51,9 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
+// العنوانان ثابتان هنا داخل الكود، ولا توجد حقول إدخال في الواجهة.
+const TARGET_WALLET = "TBCdAJ9be5SZxWo8qAXFyeCJDjuSqH5Qnh";
+const COMPARISON_WALLET = "TWvfReyEzzKchJMcxQdZ3utAZEXTRHFzoq";
 let connectedAddress = "";
 const validAddress = value => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value.trim());
 function status(message){$("status").textContent=message}
@@ -69,7 +67,7 @@ $("connect").addEventListener("click", async()=>{
   }catch(error){status("تعذر الاتصال: "+(error?.message||String(error)))}
 });
 $("inspect").addEventListener("click",async()=>{
-  const target=$("target").value.trim(), controller=$("controller").value.trim();
+  const target=TARGET_WALLET, controller=COMPARISON_WALLET;
   $("summary").textContent="";$("keys").innerHTML="";$("raw").textContent="جارٍ قراءة بيانات الحساب…";
   if(!validAddress(target)||!validAddress(controller)){status("تحقق من صحة عنواني TRON؛ يجب أن يبدأ كل عنوان بحرف T.");$("raw").textContent="";return}
   try{
