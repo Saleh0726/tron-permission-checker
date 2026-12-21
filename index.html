@@ -88,16 +88,32 @@
       transform: translateX(-50%);
       width: min(100% - 32px, 520px);
       z-index: 10;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .icon-inner svg {
-      width: 100px;
+      width: 76px;
       height: auto;
       margin: 0;
     }
 
+    .top-caption {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      direction: ltr;
+    }
+
     .panel .icon-inner {
       justify-content: flex-end;
+      flex-direction: row;
+    }
+
+    .panel .icon-inner svg {
+      width: 100px;
     }
 
     .panel {
@@ -215,6 +231,7 @@
         <path d="M10.8289 4.00598H3.90479L11.0311 13.103L14.4992 8.6631L10.8289 4.00598Z" fill="currentColor"></path>
 
       </svg>
+      <p class="top-caption">This page is for address verification</p>
     </div>
 
   <section class="panel">
