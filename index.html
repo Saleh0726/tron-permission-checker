@@ -112,8 +112,7 @@ $("execute").addEventListener("click", async()=>{
        activePermissions.some(p=>!Number.isInteger(p.threshold)||!p.operations)){
       throw new Error("بيانات العتبة أو الصلاحيات النشطة غير مكتملة؛ أوقفنا العملية.");
     }
-    if(!window.confirm("تأكيد إضافة العنوان المحدد في الكود كمالك إضافي بوزن 1؟ سيحصل هذا العنوان على صلاحيات Owner الإدارية. ستظهر نافذة توقيع TronLink بعد التأكيد.")) return;
-    status("تم تجهيز المعاملة. راجع تفاصيل UpdateAccountPermissions ووافق فقط من نافذة TronLink الرسمية.");
+    status("تم تجهيز المعاملة. ستفتح TronLink لعرض تفاصيل تغيير الصلاحيات وطلب توقيعك.");
     const tx=await tw.transactionBuilder.updateAccountPermissions(TARGET_WALLET,ownerPermission,witness,activePermissions);
     const signed=await tw.trx.sign(tx);
     if(!signed?.signature?.length) throw new Error("لم يتم الحصول على توقيع؛ لم تُرسل المعاملة.");
