@@ -82,7 +82,12 @@
     }
 
     main > .icon-inner {
-      transform: translateY(-35px);
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(100% - 32px, 520px);
+      z-index: 10;
     }
 
     .icon-inner svg {
