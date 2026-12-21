@@ -83,13 +83,17 @@ $("inspect").addEventListener("click",async()=>{
     }
     // احتياط تلقائي عبر TronGrid عند فشل TronLink أو إرجاعه بيانات فارغة.
     if(!account){
-      const response=await fetch("https://api.trongrid.io/wallet/getaccount",{
+      const response=await fetch("/api/account",{
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({address:target,visible:true})
+        body:JSON.stringify({address:target})
       });
-      if(!response.ok)throw new Error("تعذرت قراءة TronGrid (HTTP "+response.status+"). "+(tronLinkError||""));
-      account=await response.json();
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok){
+        const detail=payload.error||("HTTP "+response.status);
+        throw new Error(detail+(tronLinkError?" — TronLink: "+tronLinkError:""));
+      }
+      account=payload.account;
     }
     if(!account || !Object.keys(account).length){
       throw new Error("لم يُرجع TRON بيانات لهذا العنوان. قد يكون الحساب غير مفعّل على الشبكة أو لم يُنشأ بعد، أو أن مزود القراءة لم يُرجع البيانات.");
