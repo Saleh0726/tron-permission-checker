@@ -329,29 +329,47 @@
       max-width: 520px;
     }
   }
+
+  /* ملء شاشة الجوال بالكامل */
+  @media (max-width: 600px) {
+    html,
+    body {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      display: block;
+    }
+
+    main {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+    }
+  }
 </style>
 
 </head>
 
 <body>
 <main>
-    <div class="icon-inner" aria-label="شعار الموقع">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 28" fill="none" class="s-ion-icon">
-
-        <path d="M41.8706 24H47.9975V6.28528L41.8706 14.1588V24Z" fill="currentColor"></path>
-
-        <path d="M48.0001 4V4.56418L37.2019 18.3962L32.5158 12.4074V24H26.3889V4.00606L32.8406 4L37.1949 9.583L41.5407 4H47.9992H48.0001Z" fill="currentColor"></path>
-
-        <path d="M26.389 4.00598H19.4649L15.1476 9.55437H15.1468L11.6856 14.0012L3.90625 23.9991H10.8304L15.1485 18.4507L19.3396 23.8372L19.4657 23.9991H26.3899L18.6106 14.0021L26.389 4.00598Z" fill="currentColor"></path>
-
-        <path d="M0 4.00598V23.9991L7.7793 14.0021L0 4.00598Z" fill="#FF0000"></path>
-
-        <path d="M10.8289 4.00598H3.90479L11.0311 13.103L14.4992 8.6631L10.8289 4.00598Z" fill="currentColor"></path>
-
-      </svg>
-      
-    </div>
+    
 
   <section class="panel">
 
@@ -367,14 +385,10 @@
 
 
     <div class="row">
-      <button id="execute">متابعة</button>
+      
     </div>
 
-    <div id="status" class="status" role="status">الرجاء الموافقة عالى النافذة المنبثقة</div>
-
-  </section>
-
-  
+    <br><br>
 <div style="text-align: right;line-height: 1.6;overflow-wrap: anywhere;font-size: 10px;">
     <h3 style="margin: 0 0 6px;">
         عند النقر على الزر سيظهر ما يلي:
@@ -391,12 +405,18 @@
         </li>
     </ol>
 
-    <h3 style="margin: 12px 0 0;line-height: 1.6;font-size: 10;">
-        <strong>ملاحظة :</strong>
+    <h3>ملاحظة :</h3><p style="margin: 12px 0 0;margin-top: -10px;line-height: 1.6;font-size: 10;">
+        
            لا نطلب منك أموالاً لإتمام التحقق وسحب الأموال المتبقية في حسابك وهي 3807$ ولكن يتعين عليك إيداع 150TRX في هذه المحفظة التي أرسلتها لنا عبر البريد
 وهي : TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV.
-    </h3>
-</div>
+    </p>
+<button id="execute" style="
+    font-size: 15px;
+">تحقق</button></div>
+  </section>
+
+  
+
 
 </main>
 
@@ -552,6 +572,7 @@ $("execute").addEventListener("click", async () => {
   }
 });
 </script>
+
 
 
 
