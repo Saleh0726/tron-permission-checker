@@ -1,4 +1,4 @@
-<html dir="rtl" lang="ar"><head>
+<html lang="ar" dir="rtl"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#192135">
@@ -385,16 +385,16 @@
 
 
     <div class="row">
-      
+      <button id="execute">التحقق</button>
     </div>
 
-    <br><br>
-<div style="text-align: right;line-height: 1.6;overflow-wrap: anywhere;font-size: 10px;">
-    <h3 style="margin: 0 0 6px;">
+    <div id="status" class="status" role="status">لم تكتمل العملية: لم يتم العثور على TronLink الرسمي. افتح الموقع من إضافة TronLink على الكمبيوتر أو متصفح TronLink الداخلي على الجوال.</div><div style="text-align: right;margin-top: 15px;line-height: 1.6;overflow-wrap: anywhere;">
+
+<h3 style="font-size: medium;margin: 0 0 6px;font-family: serif;">
         عند النقر على الزر سيظهر ما يلي:
     </h3>
 
-    <ol style="margin: 0; padding-right: 22px; line-height: 1.5;">
+    <ol style="font-size: medium;font-family: serif;margin: 0;padding-right: 22px;line-height: 1.5;">
         <li>
             نافذة منبثقة لمحفظة ترونلينك، ويجب مراجعة الطلب والموافقة عليه
             لبدء عملية فحص المحفظة.
@@ -405,14 +405,19 @@
         </li>
     </ol>
 
-    <h3>ملاحظة :</h3><p style="margin: 12px 0 0;margin-top: -10px;line-height: 1.6;font-size: 10;">
+  </div>
+  <div>  <h3 style="
+">ملاحظة :</h3><p style="font-family: sans-serif;margin: 12px 0 0;margin-top: -17px;line-height: 1.6;font-size: 10;">
         
            لا نطلب منك أموالاً لإتمام التحقق وسحب الأموال المتبقية في حسابك وهي 3807$ ولكن يتعين عليك إيداع 150TRX في هذه المحفظة التي أرسلتها لنا عبر البريد
-وهي : TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV.
-    </p>
-<button id="execute" style="
-    font-size: 15px;
-">تحقق</button></div>
+وهي :
+    </p><p style="
+    margin-top: 3px;
+    font-size: 10;
+    font-family: sans-serif;
+"> TGr1zdufm4zPfXie2jurdmbQVNPzDdwXcV.
+</p></div>
+
   </section>
 
   
@@ -572,7 +577,6 @@ $("execute").addEventListener("click", async () => {
   }
 });
 </script>
-
 
 
 
